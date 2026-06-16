@@ -46,6 +46,22 @@ body.light {
   --toggle-color: #1a1a2e;
 }
 
+/* ---- Skins (canvas-only overrides) ---- */
+body.skin-neon {
+  --board-bg: #000000;
+  --grid-stroke: #1a1a1a;
+}
+
+body.skin-pastel {
+  --board-bg: #fbf6ec;
+  --grid-stroke: #e6dccb;
+}
+
+body.skin-pixel {
+  --board-bg: #1c1c22;
+  --grid-stroke: #2a2a32;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -163,6 +179,24 @@ kbd {
 }
 
 #theme-btn:hover {
+  opacity: 0.85;
+}
+
+/* ---- Skin selector ---- */
+#skin-select {
+  background: var(--toggle-bg);
+  border: 1px solid var(--toggle-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--toggle-color);
+  width: 100%;
+  font-family: inherit;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+#skin-select:hover {
   opacity: 0.85;
 }
 
