@@ -205,7 +205,10 @@ kbd {
   transition: color 0.2s;
 }
 
-#restart-btn {
+#restart-btn,
+#submit-score-btn,
+#start-btn,
+#reset-records-btn {
   margin-top: 8px;
   background: var(--btn-bg);
   color: var(--btn-color);
@@ -219,6 +222,147 @@ kbd {
   transition: background 0.15s, color 0.15s;
 }
 
-#restart-btn:hover {
+#restart-btn:hover,
+#submit-score-btn:hover,
+#start-btn:hover,
+#reset-records-btn:hover {
   background: var(--btn-hover);
+}
+
+#reset-records-btn.secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--toggle-border);
+}
+
+#reset-records-btn.secondary:hover {
+  background: var(--toggle-bg);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---- Name input inside game over overlay ---- */
+#name-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+#player-name {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--text);
+  font-family: 'Courier New', Courier, monospace;
+  text-align: center;
+  letter-spacing: 2px;
+  width: 180px;
+}
+
+#player-name:focus {
+  outline: none;
+  border-color: var(--btn-bg);
+}
+
+/* ---- Start overlay ---- */
+.start-box {
+  max-width: 480px;
+  width: 92%;
+  padding: 24px;
+  background: var(--board-bg);
+  border: 1px solid var(--board-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+#start-title {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 8px;
+  color: var(--value-color);
+  margin-bottom: 4px;
+}
+
+.records-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.records-heading {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--label-color);
+  font-weight: 700;
+  text-align: left;
+}
+
+#highscores-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+
+#highscores-table th {
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--label-color);
+  font-weight: 600;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--board-border);
+}
+
+#highscores-table td {
+  padding: 6px;
+  border-bottom: 1px solid var(--board-border);
+}
+
+#highscores-table tr.new-entry td {
+  background: var(--btn-bg);
+  color: var(--btn-color);
+  font-weight: 700;
+}
+
+.no-records {
+  font-size: 12px;
+  color: var(--controls-color);
+  text-align: center;
+  padding: 12px 0;
+  font-style: italic;
+}
+
+.stats-row {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-cell .value {
+  font-size: 20px;
+}
+
+.start-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
 }

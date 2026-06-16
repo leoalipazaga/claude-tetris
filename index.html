@@ -51,7 +51,49 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="name-input-wrap" class="hidden">
+          <label for="player-name" class="label">TU NOMBRE</label>
+          <input id="player-name" type="text" maxlength="12" placeholder="AAA" autocomplete="off" />
+          <button id="submit-score-btn">Guardar récord</button>
+        </div>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay hidden">
+      <div class="overlay-box start-box">
+        <p id="start-title">TETRIS</p>
+        <div class="records-block">
+          <p class="records-heading">TOP 5</p>
+          <table id="highscores-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nombre</th>
+                <th>Score</th>
+                <th>Líneas</th>
+                <th>Combo</th>
+                <th>Fecha</th>
+              </tr>
+            </thead>
+            <tbody id="highscores-body"></tbody>
+          </table>
+          <p id="no-records" class="no-records hidden">Sin récords todavía.</p>
+        </div>
+        <div class="stats-row">
+          <div class="stat-cell">
+            <span class="label">MEJOR COMBO</span>
+            <span class="value" id="best-combo">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="label">MÁX LÍNEAS</span>
+            <span class="value" id="max-lines">0</span>
+          </div>
+        </div>
+        <div class="start-buttons">
+          <button id="start-btn">Iniciar</button>
+          <button id="reset-records-btn" class="secondary">Resetear records</button>
+        </div>
       </div>
     </div>
   </div>

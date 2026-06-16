@@ -40,6 +40,117 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
+const nameInputWrap = document.getElementById('name-input-wrap');
+const playerNameInput = document.getElementById('player-name');
+const submitScoreBtn = document.getElementById('submit-score-btn');
+const startOverlay = document.getElementById('start-overlay');
+const startBtn = document.getElementById('start-btn');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
+const highscoresBody = document.getElementById('highscores-body');
+const noRecordsEl = document.getElementById('no-records');
+const bestComboEl = document.getElementById('best-combo');
+const maxLinesEl = document.getElementById('max-lines');
+
+/* ---- High score persistence ---- */
+const LS_HIGHSCORES = 'tetris-highscores';
+const LS_BEST_COMBO = 'tetris-best-combo';
+const LS_MAX_LINES = 'tetris-max-lines';
+const MAX_HIGHSCORES = 5;
+
+function loadHighScores() {
+  try {
+    const raw = localStorage.getItem(LS_HIGHSCORES);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(e => e && typeof e === 'object' && typeof e.score === 'number')
+      .slice(0, MAX_HIGHSCORES);
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveHighScores(list) {
+  try {
+    localStorage.setItem(LS_HIGHSCORES, JSON.stringify(list));
+  } catch (_) { /* storage full or unavailable — ignore */ }
+}
+
+function loadIntKey(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw == null) return 0;
+    const n = parseInt(raw, 10);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
+function saveIntKey(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch (_) { /* ignore */ }
+}
+
+function qualifiesForTop(score, list) {
+  if (score <= 0) return false;
+  if (list.length < MAX_HIGHSCORES) return true;
+  const min = list.reduce((m, e) => Math.min(m, e.score), Infinity);
+  return score > min;
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[ch]);
+}
+
+function renderHighScores(highlightIndex) {
+  const list = loadHighScores();
+  highscoresBody.innerHTML = '';
+  if (list.length === 0) {
+    noRecordsEl.classList.remove('hidden');
+  } else {
+    noRecordsEl.classList.add('hidden');
+    list.forEach((entry, i) => {
+      const tr = document.createElement('tr');
+      if (i === highlightIndex) tr.classList.add('new-entry');
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td>${escapeHTML(entry.name || '---')}</td>
+        <td>${Number(entry.score || 0).toLocaleString()}</td>
+        <td>${Number(entry.lines || 0)}</td>
+        <td>${Number(entry.combo || 0)}</td>
+        <td>${escapeHTML(entry.date || '')}</td>
+      `;
+      highscoresBody.appendChild(tr);
+    });
+  }
+  bestComboEl.textContent = loadIntKey(LS_BEST_COMBO);
+  maxLinesEl.textContent = loadIntKey(LS_MAX_LINES);
+}
+
+function insertHighScore(entry) {
+  const list = loadHighScores();
+  list.push(entry);
+  list.sort((a, b) => b.score - a.score);
+  const trimmed = list.slice(0, MAX_HIGHSCORES);
+  saveHighScores(trimmed);
+  return trimmed.indexOf(entry);
+}
+
+function showStartOverlay() {
+  overlay.classList.add('hidden');
+  nameInputWrap.classList.add('hidden');
+  renderHighScores(-1);
+  startOverlay.classList.remove('hidden');
+}
+
+function hideStartOverlay() {
+  startOverlay.classList.add('hidden');
+}
 
 function getGridColor() {
   return getComputedStyle(document.documentElement).getPropertyValue('--grid-stroke').trim();
@@ -63,6 +174,7 @@ themeBtn.addEventListener('click', () => {
 applyTheme(localStorage.getItem('tetris-theme') === 'light');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo, maxComboThisGame;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -130,8 +242,15 @@ function clearLines() {
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    combo += 1;
+    if (combo > maxComboThisGame) maxComboThisGame = combo;
+    const bestStored = loadIntKey(LS_BEST_COMBO);
+    if (combo > bestStored) saveIntKey(LS_BEST_COMBO, combo);
     updateHUD();
+  } else {
+    combo = 0;
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -244,8 +363,41 @@ function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  overlayScore.textContent = `Puntuación: ${score.toLocaleString()} · Líneas: ${lines} · Combo máx: ${maxComboThisGame}`;
+
+  // Persist max-lines
+  const storedMaxLines = loadIntKey(LS_MAX_LINES);
+  if (lines > storedMaxLines) saveIntKey(LS_MAX_LINES, lines);
+
+  // Show name input if score qualifies
+  const list = loadHighScores();
+  if (qualifiesForTop(score, list)) {
+    nameInputWrap.classList.remove('hidden');
+    playerNameInput.value = '';
+    // Defer focus so the overlay is visible before focusing
+    setTimeout(() => { try { playerNameInput.focus(); } catch (_) {} }, 0);
+  } else {
+    nameInputWrap.classList.add('hidden');
+  }
+
   overlay.classList.remove('hidden');
+}
+
+function submitScore() {
+  const rawName = (playerNameInput.value || '').trim();
+  const name = (rawName || 'AAA').slice(0, 12);
+  const entry = {
+    name,
+    score,
+    lines,
+    combo: maxComboThisGame,
+    date: new Date().toISOString().slice(0, 10),
+  };
+  const idx = insertHighScore(entry);
+  nameInputWrap.classList.add('hidden');
+  overlay.classList.add('hidden');
+  renderHighScores(idx);
+  startOverlay.classList.remove('hidden');
 }
 
 function togglePause() {
@@ -287,6 +439,8 @@ function init() {
   level = 1;
   paused = false;
   gameOver = false;
+  combo = 0;
+  maxComboThisGame = 0;
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
@@ -294,6 +448,8 @@ function init() {
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  nameInputWrap.classList.add('hidden');
+  startOverlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -323,6 +479,46 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => {
+  // If a name-input is pending, dismiss without saving and go to start overlay
+  if (!nameInputWrap.classList.contains('hidden')) {
+    nameInputWrap.classList.add('hidden');
+    overlay.classList.add('hidden');
+    showStartOverlay();
+    return;
+  }
+  // If we're at game over, return to start overlay; otherwise (pause) resume init
+  if (gameOver) {
+    overlay.classList.add('hidden');
+    showStartOverlay();
+  } else {
+    init();
+  }
+});
 
-init();
+submitScoreBtn.addEventListener('click', submitScore);
+playerNameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    submitScore();
+  }
+});
+
+startBtn.addEventListener('click', () => {
+  hideStartOverlay();
+  init();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  const ok = window.confirm('¿Borrar todos los récords? Esta acción no se puede deshacer.');
+  if (!ok) return;
+  try {
+    localStorage.removeItem(LS_HIGHSCORES);
+    localStorage.removeItem(LS_BEST_COMBO);
+    localStorage.removeItem(LS_MAX_LINES);
+  } catch (_) { /* ignore */ }
+  renderHighScores(-1);
+});
+
+// Show start overlay on initial load — do NOT auto-start the game.
+showStartOverlay();
