@@ -40,6 +40,12 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
+const pauseOverlay = document.getElementById('pause-overlay');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const viewControlsBtn = document.getElementById('view-controls-btn');
+const pauseControls = document.getElementById('pause-controls');
+const initialLevelSelect = document.getElementById('initial-level');
 
 function getGridColor() {
   return getComputedStyle(document.documentElement).getPropertyValue('--grid-stroke').trim();
@@ -63,6 +69,8 @@ themeBtn.addEventListener('click', () => {
 applyTheme(localStorage.getItem('tetris-theme') === 'light');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let startLevel = 1;
+let wasJustUnpaused = false;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -248,18 +256,35 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
+function openPause() {
+  if (gameOver || paused) return;
+  paused = true;
+  cancelAnimationFrame(animId);
+  pauseControls.classList.add('hidden');
+  initialLevelSelect.value = String(startLevel);
+  pauseOverlay.classList.remove('hidden');
+}
+
+function closePause() {
+  if (gameOver || !paused) return;
+  paused = false;
+  pauseOverlay.classList.add('hidden');
+  pauseControls.classList.add('hidden');
+  // Drop focus from any pause-menu button so a subsequent Space/Enter
+  // doesn't re-trigger the button's click handler.
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
+  wasJustUnpaused = true;
+  requestAnimationFrame(() => { wasJustUnpaused = false; });
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
+}
+
 function togglePause() {
   if (gameOver) return;
-  paused = !paused;
-  if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
-  }
+  if (paused) closePause();
+  else openPause();
 }
 
 function loop(ts) {
@@ -280,27 +305,37 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
-function init() {
+function init(initialLevel = startLevel) {
+  const lvl = Math.max(1, Math.min(10, Number(initialLevel) || 1));
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = lvl;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  pauseOverlay.classList.add('hidden');
+  pauseControls.classList.add('hidden');
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    e.preventDefault();
+    togglePause();
+    return;
+  }
+  if (paused || gameOver || wasJustUnpaused) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -323,6 +358,22 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => init());
+
+resumeBtn.addEventListener('click', closePause);
+
+pauseRestartBtn.addEventListener('click', () => {
+  const lvl = Number(initialLevelSelect.value) || 1;
+  startLevel = lvl;
+  init(lvl);
+});
+
+viewControlsBtn.addEventListener('click', () => {
+  pauseControls.classList.toggle('hidden');
+});
+
+initialLevelSelect.addEventListener('change', () => {
+  startLevel = Number(initialLevelSelect.value) || 1;
+});
 
 init();
